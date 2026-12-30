@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>ThermoTrace · Тепловая диагностика</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="mark" viewBox="0 0 36 36"><path d="M3 18h6l5-14 7 28 5-14h7" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke="currentColor"/></symbol>
+<symbol id="open" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+<symbol id="save" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+</defs></svg>
+<header><div class="wrap flex"><div class="brand"><svg><use href="#mark"/></svg>Thermo<span>Trace</span></div>
+<div class="actions"><button id="load"><svg><use href="#open"/></svg><span>Открыть </span>CSV</button>
+<button id="export"><svg><use href="#save"/></svg>Результаты</button>
+<button id="info" title="Как это работает" aria-label="Как это работает">?</button>
+<input type="file" accept=".csv,text/csv" id="file" hidden></div></div></header>
+<main class="wrap">
+<div class="intro flex"><div><div class="kicker">ТЕПЛОВАЯ ДИАГНОСТИКА</div><h1>Нагрев процессора</h1></div>
+<label class="choose"><span>Запись термокамеры</span><select id="work" aria-label="Запись термокамеры"></select></label></div>
+<div role="alert" id="error" hidden></div>
+<div class="grid">
+<section class="map panel">
+<div class="flex"><h2>Тепловая карта</h2>
+<div class="seg"><button id="smooth" aria-pressed="true">Плавно</button><button id="pixel" aria-pressed="false">32 × 24</button></div></div>
+<div class="view">
+<canvas id="thermal" width="768" height="576" aria-label="Карта температур. Крест отмечает самую горячую ячейку."></canvas>
+<div id="tag"></div>
+</div>
+<div class="scale"><span id="lo"></span><b></b><span id="hi"></span></div>
+<div class="flex meta"><span id="where"></span><span id="sample">Выбери точку на карте</span></div>
+</section>
+<div class="right">
+<section class="panel metrics">
+<div class="flex"><h2>Состояние</h2><span class="badge" id="state"></span></div>
+<div class="numbers"><div><span>Пик сейчас</span><strong id="now"></strong></div>
+<div><span id="futureLabel">Пик за следующие 100 мс</span><strong id="future"></strong></div></div>
+<div class="limit flex"><label for="threshold">Порог предупреждения</label><b><output id="limit"></output> °C</b></div>
+<input type="range" id="threshold" aria-label="Порог в градусах Цельсия" min="30" max="110" step="1" value="90">
+</section>
+<section class="panel plot">
+<div class="flex"><h2>Динамика пика</h2><span class="tiny" id="time"></span></div>
+<div class="legend"><span class="cyan">Замер</span><span class="orange" id="aiLabel">Прогноз ИИ</span><span class="white">Порог</span></div>
+<canvas id="chart" aria-label="История пиков температуры и прогнозов по кадрам"></canvas>
+<div class="truth" id="truth"></div>
+</section>
+</div></div>
+<section class="panel playback">
+<button id="play" aria-label="Воспроизвести"><svg viewBox="0 0 24 24"><path id="glyph" d="M6 4L20 12L6 20Z" fill="currentColor"/></svg></button>
+<button id="prev" aria-label="Предыдущий кадр">‹</button>
+<input type="range" id="frame" aria-label="Кадр записи" min="0" max="99" value="47">
+<button id="next" aria-label="Следующий кадр">›</button>
+<span id="counter"></span><select id="speed" aria-label="Скорость воспроизведения"><option value="2">2 кадр/с</option><option value="6" selected>6 кадр/с</option><option value="15">15 кадр/с</option><option value="30">30 кадр/с</option></select>
+</section>
+<div class="foot flex"><span id="origin"></span><button id="explain">Методика и ограничения ↗</button></div>
+<p class="license">Измерения J. Lu и S. X.-D. Tan, UC Riverside · <a href="https://github.com/sheldonucr/commercial_thermal_map_dataset" target="_blank" rel="noreferrer">исходные данные</a> · карты повёрнуты, усреднены и округлены · <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a></p>
+</main>
+<dialog id="manual"><div class="flex"><h2>Как читать экран</h2><button id="close" aria-label="Закрыть">×</button></div>
+<p>Каждый кадр — карта поверхности кристалла. Крест отмечает ячейку с наибольшей температурой. Для удобства можно сгладить изображение. Расчёты всегда используют сетку 32 × 24. Цветовая шкала подбирается один раз для каждой записи. Статус учитывает значение до округления.</p>
+<h3>Попробуй на записи encode-flac</h3>
+<p>Поставь порог 90 °C. На кадре 47 измерено 89,4 °C. Нейросеть уже ожидает превышение порога. Перейди на два кадра вперёд и сравни показания. Нумерация начинается с нуля.</p>
+<button id="example">Открыть кадр 47</button>
+<h3>Когда модель ошибается</h3>
+<p>В записи t-test1 на кадре 10 модель ожидает 91,32 °C, но пик за следующие 100 мс составляет только 84,39 °C. Это ложное предупреждение при пороге 90 °C.</p>
+<button id="mistake">Показать ложную тревогу</button>
+<h3>Какие данные использует модель</h3>
+<p>По семи кадрам модель оценивает верхнюю температуру на ближайшие шесть кадров. Оранжевая линия привязана к моменту выдачи прогноза. Для проверки ниже графика показан реальный максимум исходной карты за эти шесть кадров. В расчёт прогноза он не входит.</p>
+<p>Для каждой нагрузки i7 выбрана сеть, которая обучалась на 18 других записях. Внешнюю проверку на i5 проходит сеть, обученная на всех 19 записях i7. Порог задаёшь ты. Он не является характеристикой конкретного чипа.</p>
+<h3>Загрузка собственных измерений</h3>
+<p>CSV с заголовком <code>time_s,p0,p1,…,p767</code>. Одна строка содержит время в секундах и 24 ряда по 32 значения в °C. Разделитель — запятая, десятичная точка. До 2 000 кадров и 20 МБ. В браузере для новых устройств работают карта и порог, прогноз отключён. Файлы остаются на устройстве.</p>
+<p>Это исследовательский прототип. Сохраняй штатную тепловую защиту оборудования. Точность на других платах и при иной частоте кадров требует проверки.</p>
+</dialog>
+<script id="data" type="application/json">__PAYLOAD__</script>
+<script>/*LOGIC*/</script>
+</body>
+</html>
